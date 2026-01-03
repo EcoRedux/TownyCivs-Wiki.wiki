@@ -1,6 +1,6 @@
 
 # Configuring Structure Files
-If you haven't already, please read the [.conf format](https://github.com/EcoRedux/TownyCivs/wiki/Installation#the-conf-format) page first to understand the format that the plugin uses for its structures as it is a different experience than doing yaml for other plugins.
+If you haven't already, please read the [.conf format](https://github.com/EcoRedux/TownyCivs-Wiki/wiki/Installation#the-conf-format) page first to understand the format that the plugin uses for its structures as it is a different experience than doing yaml for other plugins.
 
 # Parts of a Structure File
 In order to properly modify and create your own structure, you must first understand the parts of a structure file that goes on inside. 
@@ -223,7 +223,7 @@ Now let's get through each configuration key of any structure file.
 - ```Integer```
 
 ## ```TownPointPrice```
-- The amount of town points a single structure consumes from the total pool of town points mapped to a town level. look at https://github.com/EcoRedux/TownyCivs/wiki/Installation#town_points for more information.
+- The amount of town points a single structure consumes from the total pool of town points mapped to a town level. look at https://github.com/EcoRedux/TownyCivs-Wiki/wiki/Installation#town_points for more information.
 - ```Integer```
 
 ## ```Tags```
