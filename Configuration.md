@@ -17,7 +17,6 @@ MaxCount: 2
 AreaRadius: 5x6x5
 SaveEachNTicks: 1
 
-AdditionalTaxAmount: 20
 TownUpkeep: 0
 InventorySize: 5
 TownPointPrice: 2
