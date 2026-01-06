@@ -214,14 +214,14 @@ block_database {
 MaxPoolCount {
     # All structures tagged with "FactoryPool" share this limit
     FactoryPool {
-        0: 5      # Settlement can build 5 total factory structures
-        1: 10     # Hamlet can build 10
-        2: 15     # Village can build 15
-        3: 20     # Town can build 20
-        4: 25     # Large Town can build 25
-        5: 27     # City can build 27
-        6: 30     # Large City can build 30
-        7: 40     # Metropolis-1 can build 40
+        0: 5      # Ruins
+        1: 10     # Settlement
+        2: 15     # Hamlet
+        3: 20     # Village
+        4: 25     # Town
+        5: 27     # Large Town
+        6: 30     # City
+        7: 40     # Large City
         8: 50     # Metropolis can build 50
     }
     
@@ -240,7 +240,7 @@ MaxPoolCount {
     
     # You can create as many pool categories as needed
     FarmPool {
-        0: 4
+        0: 0 
         1: 8
         2: 12
         3: 16
