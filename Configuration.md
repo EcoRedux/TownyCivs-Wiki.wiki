@@ -22,7 +22,7 @@ AdditionalTaxAmount: 20
 TownUpkeep: 0
 InventorySize: 5
 TownPointPrice: 2
-CustomModelData: 7
+ItemModel: "townycivs:coal_mine"
 Tags: [
   "Factory"
 ]
@@ -184,9 +184,9 @@ Now let's get through each configuration key of any structure file.
 - This is the material or item type that the blueprint takes form to. Format would be ```gunpowder``` and not like ```minecraft:gunpowder``` or ```Material.GUNPOWDER```
 - ```String```
 
-## ``CustomModelData``
+## ``ItemModel``
 - This is the CMD identifier used for resource packs to change textures on the blueprint.
-- ```Integer``` will soon be ```String``` for component based CMD
+- ```String```
 
 ## ``MaxCount``
 - This is the limit of max structures built/blueprint bought for that structures. if a structure has an upgrade or is an upgrade to a structure, it'll pool the maxcounts of the structures made.
