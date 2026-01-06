@@ -1,4 +1,3 @@
-
 # Configuring Structure Files
 If you haven't already, please read the [.conf format](https://github.com/EcoRedux/TownyCivs-Wiki/wiki/Installation#the-conf-format) page first to understand the format that the plugin uses for its structures as it is a different experience than doing yaml for other plugins.
 
@@ -177,7 +176,7 @@ Now let's get through each configuration key of any structure file.
 - ```List<String>```
 
 ## ``Period``
-- This is how long a structure takes to do another cycle in ***seconds*** to produce, upkeep or do a mechanic. Every 100 seconds this structure produces 10 coal.
+- This is how long a structure takes to do another cycle in ***seconds*** to produce, upkeep or do a mechanic. Every 100 seconds this structure produces 10 coal. Setting this to ``-1`` disables periodic production entirely (useful for structures that only provide passive bonuses or conveyor hubs).
 - ```Integer```
 
 ## ``Material``
@@ -185,7 +184,7 @@ Now let's get through each configuration key of any structure file.
 - ```String```
 
 ## ``ItemModel``
-- This is the CMD identifier used for resource packs to change textures on the blueprint.
+- This is the item model identifier used for resource packs to change textures on the blueprint. Uses the new 1.21+ item model format (e.g., ``"townycivs:coal_mine"``).
 - ```String```
 
 ## ``MaxCount``
@@ -219,7 +218,7 @@ Now let's get through each configuration key of any structure file.
 - ```double```
 
 ## ```InventorySize```
-- The size of the virtual inventory a structure has when opening a container. Ranging from 1-54. Inventory Blockers are responsible for blocking the rest if the amount is not a multiple of 27.
+- The size of the virtual inventory a structure has when opening a container. Ranging from 1-54. Inventory Blockers are responsible for blocking the rest if the amount is not a multiple of 27. Setting this to ``0`` disables the structure's inventory entirely.
 - ```Integer```
 
 ## ```TownPointPrice```
@@ -227,7 +226,7 @@ Now let's get through each configuration key of any structure file.
 - ```Integer```
 
 ## ```Tags```
-- Additional Tags you can put on a structure for easier sorting, and to help players find the specific structure with the search function.
+- Additional Tags you can put on a structure for easier sorting, and to help players find the specific structure with the search function. Common tags include: ``Factory``, ``Power``, ``PowerGenerator``, ``PowerConsumer``, ``PowerStorage``, ``Industrial``, ``Processing``, ``Farm``, ``Mine``.
 - ```List<String>```
 
 ## ```Blocks```
@@ -435,31 +434,69 @@ Production: [
   }
   {
     Mechanic: power_storage
-    Value: 1000
+    Value: {
+      Capacity: 1000
+      ChargeRate: 50
+      DischargeRate: 50
+    }
   }
   {
     Mechanic: entity
     Value: {
-      Type: "minecraft:villager"
-      Amount: 1
+      Entities: [
+        {
+          Type: "villager"
+          Amount: 1
+        }
+      ]
+    }
+  }
+  {
+    Mechanic: potion_effect
+    Value: {
+      PotionEffects: [
+        {
+          Type: "SPEED"
+          Duration: 600
+          Amplifier: 1
+        }
+      ]
+    }
+  }
+  {
+    Mechanic: item_transfer
+    Value: {
+      Speed: 5.0
+      MaxItemsPerTick: 10
+      AutoTransfer: true
+      SmartTransfer: true
+      Items: []
     }
   }
 ]
 ```
 
+---
+
 ## Mechanics
 Here will be listing all the Mechanics of a structure, what they do, parameters, differences and which configuration keys they are able to put on.
 
+---
+
 ### Administration
 - This mechanic allows the structure to enforce claiming, invitation, and leveling up towns hooking to Towny. It takes an integer value corresponding to the Town Level it enforces so a ```Value: 8```  corresponds to everything about a Metropolis(if using Towny default configuration). This mechanic is very useful for making "Town Hall" structures where you want them to progress their structures before going to another level, preventing them to progressing their town too fast.
-### Parameters
-- ```Value: (Integer)```
+- The structure must have its upkeep satisfied for the administration to be active. If upkeep fails, the town loses access to invite/claim features until upkeep is restored.
+#### Parameters
+- ```Value: (Integer)``` - The administration level provided (1 = Settlement, 2 = Hamlet, etc.)
 - Able to be put in ```Production``` 
+
+---
 
 ### Biome
 - This mechanic restricts the player from placing structures in specific biomes, hence the name. It can take multiple entries or a single depending on what's needed for the structure. There is a toggle for a whitelist which is false by default.
 #### Parameters
-- ```Value: List<String>```, This is where you put the list of biomes you want to include or exclude for example:
+- ```Value: Object``` containing:
+  - ```List: List<String>``` - This is where you put the list of biomes you want to include or exclude for example:
 ```
       List: [
         "minecraft:desert",
@@ -467,15 +504,496 @@ Here will be listing all the Mechanics of a structure, what they do, parameters,
         "namespaced:key"
       ]
 ```
-- ```Whitelist: (boolean)```, toggling this ```true``` would create a whitelist of biomes while by default ```false``` makes it a blacklist of biomes.
+  - ```Whitelist: (boolean)``` - toggling this ```true``` would create a whitelist of biomes while by default ```false``` makes it a blacklist of biomes.
 - Able to be put in ```PlaceRequirements```
 
-### ConditionalItemProduction 
+---
+
+### Conditional Item Production 
+- This mechanic produces different outputs based on what input items are present in the structure's inventory. Instead of producing the same items every cycle, it checks what input materials are available and converts them to outputs based on defined recipes.
 #### Difference from ItemProduction
 - The difference between ConditionalItemProduction and ItemProduction is that while ItemProduction creates an item every cycle that succeeds if it satisfies the upkeep, ConditionalItemProduction does an Input -> Output system with a priority parameter. This is useful for structures that have specific Input-Output like ones that input a type of log that outputs planks(Sawmill), furnaces and more.
+- If a specific recipe is selected via the structure menu, only that recipe will be processed. Otherwise, all matching recipes are processed in priority order.
 #### Parameters
+- ```Value: Object``` containing:
+  - ```Recipes: List<Recipe>``` - A list of recipe objects, each containing:
+    - ```Input: ConfigItem``` - The input item configuration (see Item Parameters below)
+    - ```Output: ConfigItem``` - The output item configuration (see Item Parameters below)
+    - ```Priority: (Integer)``` - Optional priority value (higher = processed first when no specific recipe is selected)
+- Able to be put in ```Production```
 
+#### Example Configuration
+```
+Production: [
+  {
+    Mechanic: conditional_item_production
+    Value: {
+      Recipes: [
+        {
+          Priority: 50
+          Input: { Material: "minecraft:oak_log", Amount: 1, ConsumeItem: true }
+          Output: { Material: "minecraft:oak_planks", Amount: 4 }
+        }
+        {
+          Priority: 50
+          Input: { Material: "minecraft:birch_log", Amount: 1, ConsumeItem: true }
+          Output: { Material: "minecraft:birch_planks", Amount: 4 }
+        }
+        {
+          Priority: 40
+          Input: { Material: "minecraft:wooden_axe", Amount: 1, ConsumeItem: false, DamageAmount: 10 }
+          Output: { Material: "minecraft:oak_planks", Amount: 3 }
+        }
+      ]
+    }
+  }
+]
+```
 
+---
 
+### Entity
+- This mechanic spawns entities at the structure's center location when production runs. Useful for structures that produce livestock, spawn guards, or summon creatures.
+#### Parameters
+- ```Value: Object``` containing:
+  - ```Entities: List<ConfigEntity>``` - A list of entity configurations, each with:
+    - ```Type: (String)``` - The entity type (e.g., "villager", "cow", "zombie")
+    - ```Amount: (Integer)``` - Number of entities to spawn (default: 1)
+    - ```CustomName: (String)``` - Optional MiniMessage-formatted custom name
+    - ```CustomNameVisible: (boolean)``` - Whether the name is always visible (default: false)
+    - ```Glowing: (boolean)``` - Whether the entity glows (default: false)
+    - ```Invulnerable: (boolean)``` - Whether the entity can be damaged (default: false)
+    - ```Silent: (boolean)``` - Whether the entity makes sounds (default: false)
+    - ```Gravity: (boolean)``` - Whether gravity affects the entity (default: true)
+    - ```Persistent: (boolean)``` - Whether the entity persists (default: false)
+    - ```Health: (double)``` - Initial health (-1 = default)
+    - ```MaxHealth: (double)``` - Maximum health (-1 = default)
+    - ```AI: (boolean)``` - Whether the entity has AI (default: true)
+    - ```Collidable: (boolean)``` - Whether the entity can collide (default: true)
+    - ```CanPickupItems: (boolean)``` - Whether the entity can pick up items (default: false)
+    - ```Baby: (boolean)``` - For ageable entities, spawn as baby (default: false)
+    - ```AgeLock: (boolean)``` - Prevent aging (default: false)
+    - ```Helmet/Chestplate/Leggings/Boots/MainHand/OffHand: (String)``` - Equipment material names
+    - ```PotionEffects: List<String>``` - Format: "EFFECT_TYPE:DURATION:AMPLIFIER"
+    - ```Tags: List<String>``` - Scoreboard tags to add
+    - ```Aware: (boolean)``` - Mob awareness (default: true)
+    - ```Aggressive: (boolean)``` - Mob aggression (default: false)
+    - ```Profession: (String)``` - Villager profession
+    - ```VillagerType: (String)``` - Villager biome type
+    - ```VillagerLevel: (Integer)``` - Villager level (default: 1)
+    - ```Color: (String)``` - For colored entities (sheep, wolf collars)
+    - ```Tamed: (boolean)``` - For tameable entities (default: false)
+- Able to be put in ```Production```
 
+#### Example Configuration
+```
+Production: [
+  {
+    Mechanic: entity
+    Value: {
+      Entities: [
+        {
+          Type: "villager"
+          Amount: 1
+          CustomName: "<green>Town Merchant</green>"
+          CustomNameVisible: true
+          Profession: "FARMER"
+          VillagerLevel: 3
+          Persistent: true
+        }
+      ]
+    }
+  }
+]
+```
+
+---
+
+### Experience
+- This mechanic requires the player to have a certain amount of experience to proceed with the action. The experience is consumed upon successful use.
+#### Parameters
+- ```Value: (double)``` - The amount of experience required
+- Able to be put in ```BuyRequirements```, ```UpgradeRequirements```
+
+---
+
+### Item Filter
+- This is a passive configuration mechanic that defines which items a structure accepts or sends via conveyors. It doesn't perform any actions itself but provides configuration data for other systems like ItemTransfer.
+#### Parameters
+- ```Value: Object``` containing:
+  - ```Items: List<ConfigItem>``` - List of item configurations to filter
+- Able to be put in ```Production``` (as configuration for conveyor systems)
+
+---
+
+### Item Production
+- This mechanic produces items and deposits them into the structure's virtual inventory every production cycle. This is the most common production mechanic for resource-generating structures.
+#### Parameters
+- ```Value: Object``` containing:
+  - ```Items: List<ConfigItem>``` - A list of items to produce, each with:
+    - ```Material: (String)``` - The material to produce (e.g., "minecraft:coal")
+    - ```Amount: (Integer)``` - Amount to produce per cycle
+    - ```ItemModel: (String)``` - Optional custom model identifier
+    - ```CustomName: (String)``` - Optional MiniMessage-formatted name
+- Able to be put in ```Production```
+
+#### Example Configuration
+```
+Production: [
+  {
+    Mechanic: item_production
+    Value: {
+      Items: [
+        {
+          Material: "minecraft:coal"
+          Amount: 10
+        }
+        {
+          Material: "minecraft:diamond"
+          Amount: 1
+          CustomName: "<aqua>Refined Diamond</aqua>"
+        }
+      ]
+    }
+  }
+]
+```
+
+---
+
+### Item Transfer
+- This mechanic automatically pushes items from the structure's inventory to connected conveyors. Items are queued for animated transfer to destination structures. This is essential for automation and logistics networks.
+#### Parameters
+- ```Value: Object``` containing:
+  - ```Speed: (double)``` - Conveyor belt speed in blocks per second (default: 2.0)
+  - ```MaxItemsPerTick: (Integer)``` - Maximum items to transfer per tick (default: 5)
+  - ```AutoTransfer: (boolean)``` - Whether to automatically transfer items (default: true)
+  - ```SmartTransfer: (boolean)``` - Only transfer items that the destination needs via ItemRequest mechanic (default: false)
+  - ```Items: List<ConfigItem>``` - Whitelist of items to transfer (empty = all items)
+- Able to be put in ```Production```
+
+#### Example Configuration
+```
+Production: [
+  {
+    Mechanic: item_transfer
+    Value: {
+      Speed: 5.0
+      MaxItemsPerTick: 10
+      AutoTransfer: true
+      SmartTransfer: true
+      Items: [
+        { Material: "minecraft:iron_ingot" }
+        { Material: "minecraft:copper_ingot" }
+        { Material: "minecraft:gold_ingot" }
+      ]
+    }
+  }
+]
+```
+
+---
+
+### Item Upkeep
+- This mechanic requires specific items in the structure's inventory for it to function. Items can be consumed or damaged each cycle. This is commonly used for tool durability and fuel consumption.
+#### Parameters
+- ```Value: Object``` containing:
+  - ```RequireAll: (boolean)``` - If true, ALL items are required. If false, ANY ONE item satisfies the requirement (OR logic). Default: true
+  - ```Items: List<ConfigItem>``` - A list of items required, each with:
+    - ```Material: (String)``` - The material required (e.g., "minecraft:iron_pickaxe")
+    - ```Amount: (Integer)``` - Amount required
+    - ```ConsumeItem: (boolean)``` - Whether to consume the item entirely
+    - ```ConsumeAmount: (Integer)``` - How many to consume (if ConsumeItem is true)
+    - ```DamageAmount: (Integer)``` - Durability damage to apply (for tools)
+    - ```ContainerType: (String)``` - The type of virtual container this item must be placed in (CHEST, FURNACE, BLAST_FURNACE, SMOKER, SMITHING, BREWING, ANVIL)
+- Able to be put in ```Upkeep```, ```UpgradeRequirements```
+
+#### Example Configuration
+```
+Upkeep: [
+  {
+    Mechanic: item_upkeep
+    Value: {
+      RequireAll: false
+      Items: [
+        { Material: "minecraft:wooden_pickaxe", Amount: 1, ConsumeItem: false, DamageAmount: 20 }
+        { Material: "minecraft:stone_pickaxe", Amount: 1, ConsumeItem: false, DamageAmount: 15 }
+        { Material: "minecraft:iron_pickaxe", Amount: 1, ConsumeItem: false, DamageAmount: 10 }
+        { Material: "minecraft:diamond_pickaxe", Amount: 1, ConsumeItem: false, DamageAmount: 5 }
+      ]
+    }
+  }
+]
+```
+
+---
+
+### Money Production
+- This mechanic deposits money directly into the town's bank account every production cycle. Useful for market structures or tax-generating buildings.
+#### Parameters
+- ```Value: (double)``` - The amount of money to deposit per cycle
+- Able to be put in ```Production```
+
+#### Example Configuration
+```
+Production: [
+  {
+    Mechanic: money_production
+    Value: 100.0
+  }
+]
+```
+
+---
+
+### Permission
+- This mechanic requires the player to have a specific permission node to use the structure. This is commonly used for rank-based structure access.
+#### Parameters
+- ```Value: (String)``` - The permission node required (e.g., "townycivs.builds.mines.coal")
+- Able to be put in ```BuyRequirements```, ```PlaceRequirements```, ```UpgradeRequirements```
+
+---
+
+### Potion Effect
+- This mechanic applies potion effects to players near the structure or the player interacting with it. Useful for buff-providing structures like shrines or hospitals.
+#### Parameters
+- ```Value: Object``` containing:
+  - ```PotionEffects: List<PotionEffect>``` - A list of potion effects to apply, each with:
+    - ```Type: (String)``` - The effect type (SPEED, SLOWNESS, REGENERATION, STRENGTH, etc.)
+    - ```Duration: (Integer)``` - Duration in ticks (20 ticks = 1 second, default: 600)
+    - ```Amplifier: (Integer)``` - Effect level - 1 (0 = Level I, 1 = Level II, default: 0)
+    - ```Ambient: (boolean)``` - Reduces particle visibility like beacon effects (default: false)
+    - ```Particles: (boolean)``` - Show particles (default: true)
+    - ```Icon: (boolean)``` - Show icon in inventory (default: true)
+- Able to be put in ```Production```
+
+#### Example Configuration
+```
+Production: [
+  {
+    Mechanic: potion_effect
+    Value: {
+      PotionEffects: [
+        {
+          Type: "SPEED"
+          Duration: 1200
+          Amplifier: 1
+          Ambient: true
+          Particles: false
+        }
+        {
+          Type: "REGENERATION"
+          Duration: 600
+          Amplifier: 0
+        }
+      ]
+    }
+  }
+]
+```
+
+---
+
+### Power Consumption
+- This mechanic requires the structure to be connected to the power grid and have sufficient power available. Power is consumed from the town's grid each production cycle. Structures without power connection or insufficient power will not function.
+#### Parameters
+- ```Value: (double)``` - The amount of power consumed per cycle
+- Able to be put in ```Upkeep```
+
+#### Example Configuration
+```
+Upkeep: [
+  {
+    Mechanic: power_consumption
+    Value: 25
+  }
+]
+```
+
+---
+
+### Power Generation
+- This mechanic generates power and adds it to the town's power grid. The structure must be connected to the power grid via the power tool for the power to be useful. Disconnected generators produce power that is wasted.
+#### Parameters
+- ```Value: (double)``` - The amount of power generated per cycle
+- Able to be put in ```Production```
+
+#### Example Configuration
+```
+Production: [
+  {
+    Mechanic: power_generation
+    Value: 100
+  }
+]
+```
+
+---
+
+### Power Storage
+- This mechanic allows the structure to store excess power for later use. Batteries charge when generation exceeds consumption and discharge when consumption exceeds generation. Essential for solar-powered towns or backup power systems.
+#### Parameters
+- ```Value: Object``` containing:
+  - ```Capacity: (double)``` - Maximum power storage capacity
+  - ```ChargeRate: (double)``` - Power absorbed per tick (default: 10% of capacity if -1)
+  - ```DischargeRate: (double)``` - Power released per tick (default: 10% of capacity if -1)
+- Can also accept a simple number for just capacity: ```Value: 1000```
+- Able to be put in ```Production```
+
+#### Example Configuration
+```
+Production: [
+  {
+    Mechanic: power_storage
+    Value: {
+      Capacity: 15000
+      ChargeRate: 100
+      DischargeRate: 500
+    }
+  }
+]
+```
+
+---
+
+### Price
+- This mechanic requires the town to have sufficient funds in their bank account. The money is withdrawn when the action succeeds (buying, upgrading, or as upkeep).
+#### Parameters
+- ```Value: (double)``` - The amount of money required/withdrawn
+- Able to be put in ```BuyRequirements```, ```UpgradeRequirements```, ```Upkeep```
+
+---
+
+### Structure
+- This mechanic requires another structure to exist in the town before proceeding. Useful for creating tech trees or prerequisite chains where one structure depends on another.
+#### Parameters
+- ```Value: (String)``` - The structure id that must exist in the town
+- Able to be put in ```BuyRequirements```, ```PlaceRequirements```, ```UpgradeRequirements```
+
+#### Example Configuration
+```
+PlaceRequirements: [
+  {
+    Mechanic: structure
+    Value: "warehouse"
+  }
+]
+```
+
+---
+
+### Town Level
+- This mechanic requires the town to be at or above a specific level to proceed. Town levels are based on Towny's configuration (Settlement, Hamlet, Village, Town, etc.).
+#### Parameters
+- ```Value: (Integer)``` - The minimum town level required
+- Able to be put in ```BuyRequirements```, ```PlaceRequirements```, ```UpgradeRequirements```
+
+---
+
+### Town Upkeep
+- This mechanic withdraws money from the town's bank account every production cycle. This is different from the `TownUpkeep` config key which runs on Towny's daily cycle—this runs on the structure's specific Period.
+#### Parameters
+- ```Value: (double)``` - The amount of money withdrawn per cycle
+- Able to be put in ```Upkeep```, ```UpgradeRequirements```
+
+---
+
+### Upgrade
+- This internal mechanic handles the actual upgrade process from one structure to another. It checks MaxCount limits and performs the structure transformation.
+#### Parameters
+- ```Value: (String)``` - The target structure id to upgrade to (usually uses the UpgradePath config key instead)
+- This mechanic is typically handled automatically by the upgrade system
+
+---
+
+### World
+- This mechanic restricts structure placement to a specific world. Useful for dimension-specific structures.
+#### Parameters
+- ```Value: (String)``` - The world name where the structure can be placed
+- Able to be put in ```PlaceRequirements```
+
+#### Example Configuration
+```
+PlaceRequirements: [
+  {
+    Mechanic: world
+    Value: "world_nether"
+  }
+]
+```
+
+---
+
+### Y Above
+- This mechanic requires the structure to be placed above a specific Y coordinate. Useful for surface-only or sky structures.
+#### Parameters
+- ```Value: (Integer)``` - The minimum Y coordinate
+- Able to be put in ```PlaceRequirements```
+
+---
+
+### Y Below
+- This mechanic requires the structure to be placed below a specific Y coordinate. Useful for underground structures like mines.
+#### Parameters
+- ```Value: (Integer)``` - The maximum Y coordinate
+- Able to be put in ```PlaceRequirements```
+
+#### Example Configuration
+```
+PlaceRequirements: [
+  {
+    Mechanic: y_below
+    Value: 60
+  }
+  {
+    Mechanic: y_above
+    Value: 0
+  }
+]
+```
+
+---
+
+# Item Parameters Reference
+Many mechanics use item configurations. Here is the complete list of parameters available for item definitions:
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `Material` | String | The material identifier (e.g., "minecraft:coal") |
+| `Amount` | Integer | Number of items |
+| `ItemModel` | String | Custom model identifier for resource packs |
+| `CustomName` | String | MiniMessage-formatted display name |
+| `ConsumeItem` | boolean | Whether to consume the item entirely |
+| `ConsumeAmount` | Integer | How many items to consume |
+| `DamageAmount` | Integer | Durability damage to apply to tools |
+| `ContainerType` | String | Virtual container type (CHEST, FURNACE, BLAST_FURNACE, SMOKER, SMITHING, BREWING, ANVIL) |
+
+---
+
+# Mechanics Availability Summary
+
+| Mechanic | BuyReq | PlaceReq | UpgradeReq | Upkeep | Production |
+|----------|--------|----------|------------|--------|------------|
+| administration | | | | | ✓ |
+| biome | | ✓ | | | |
+| conditional_item_production | | | | | ✓ |
+| entity | | | | | ✓ |
+| experience | ✓ | | ✓ | | |
+| item_filter | | | | | ✓ |
+| item_production | | | | | ✓ |
+| item_transfer | | | | | ✓ |
+| item_upkeep | | | ✓ | ✓ | |
+| money_production | | | | | ✓ |
+| permission | ✓ | ✓ | ✓ | | |
+| potion_effect | | | | | ✓ |
+| power_consumption | | | | ✓ | |
+| power_generation | | | | | ✓ |
+| power_storage | | | | | ✓ |
+| price | ✓ | | ✓ | ✓ | |
+| structure | ✓ | ✓ | ✓ | | |
+| town_level | ✓ | ✓ | ✓ | | |
+| town_upkeep | | | ✓ | ✓ | |
+| world | | ✓ | | | |
+| y_above | | ✓ | | | |
+| y_below | | ✓ | | | |
 
