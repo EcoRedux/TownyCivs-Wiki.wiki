@@ -196,7 +196,59 @@ block_database {
 - ```String```
 - ```default: "minecraft:white_stained_glass_pane"```
 
-## ```inventory_blocker_custom_model_data```
+## ```inventory_blocker_item_model```
 - This is the associated CMD that comes with the material of the Inventory Blocker, to have custom textures for it.
-- ```Integer```
-- ```default: 10```
+- ```String```
+- ```default: "townycivs:inventory_blocker"```
+
+## ```MaxPoolCount```
+- Maps pool tag names to town level-based structure count limits. Structures with matching tags share these pool limits, allowing you to create categories of structures (like factories, mines, farms) that have collective build limits.
+- When a structure has a tag that matches a pool defined here, the town can only build a total number of structures with that tag up to the limit for their current town level.
+- Multiple structures can share the same pool tag, and they will all count toward that pool's limit.
+- Pool limits are checked when purchasing blueprints, placing structures, and upgrading structures.
+- ```Map<String, Map<Integer, Integer>>``` - Outer map: tag name → inner map of (town level → max count)
+- ```default: empty (no pool limits)```
+
+### Example Configuration:
+```hocon
+MaxPoolCount {
+    # All structures tagged with "FactoryPool" share this limit
+    FactoryPool {
+        0: 5      # Settlement can build 5 total factory structures
+        1: 10     # Hamlet can build 10
+        2: 15     # Village can build 15
+        3: 20     # Town can build 20
+        4: 25     # Large Town can build 25
+        5: 27     # City can build 27
+        6: 30     # Large City can build 30
+        7: 40     # Metropolis-1 can build 40
+        8: 50     # Metropolis can build 50
+    }
+    
+    # All structures tagged with "MinePool" share this limit
+    MinePool {
+        0: 3
+        1: 6
+        2: 10
+        3: 15
+        4: 20
+        5: 25
+        6: 30
+        7: 35
+        8: 40
+    }
+    
+    # You can create as many pool categories as needed
+    FarmPool {
+        0: 4
+        1: 8
+        2: 12
+        3: 16
+        4: 20
+        5: 24
+        6: 28
+        7: 32
+        8: 36
+    }
+}
+
