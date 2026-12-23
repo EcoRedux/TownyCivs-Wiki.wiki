@@ -1093,7 +1093,6 @@ This is the part that is easiest to get wrong, because not every value uses the 
 | `power_consumption` `Value` | cycle (`Period`), taken all at once |
 | `power_storage` `ChargeRate` and `DischargeRate` | tick (20 per second) |
 | Conveyor power use | second |
-| `power_capacity` in `settings.conf` | tick (20 per second) |
 
 `/t powergrid` shows everything per second, in W, which is handy for testing your numbers.
 
@@ -1220,17 +1219,14 @@ Also check `ChargeRate`. The battery can't save more than that per tick, so a ve
 
 Batteries only drain when consumption is higher than generation. A full battery that never goes down just means the generators are keeping up.
 
-## Limiting generation per town level
-`power_capacity` in `settings.conf` limits how much a town can generate at each town level:
-```
-power_capacity {
-  0: 0.0
-  1: 150.0
-  2: 250.0
-  3: 500.0
-}
-```
-The number is per **tick**, so `150.0` allows 3000 per second. For a limit of 500 per second, write `25.0`. Level 0 has `0.0` by default, so those towns can't generate anything.
+## Generation limit per town level
+A town can only generate a certain amount of power, depending on its town level:
+
+| Town level | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|---|
+| Most per second | 0 | 3000 | 5000 | 10000 | 20000 | 40000 | 80000 | 150000 | 300000 |
+
+Generators above the limit are wasted. These limits can't be changed at the moment, see [`power_capacity`](https://github.com/EcoRedux/TownyCivs-Wiki/wiki/Installation#power_capacity).
 
 ---
 
