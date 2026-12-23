@@ -1226,7 +1226,7 @@ A town can only generate a certain amount of power, depending on its town level:
 |---|---|---|---|---|---|---|---|---|---|
 | Most per second | 0 | 3000 | 5000 | 10000 | 20000 | 40000 | 80000 | 150000 | 300000 |
 
-Generators above the limit are wasted. These limits can't be changed at the moment, see [`power_capacity`](https://github.com/EcoRedux/TownyCivs-Wiki/wiki/Installation#power_capacity).
+Generators above the limit are wasted. These are the default limits, you can change them in `settings.conf` with [`power_capacity`](https://github.com/EcoRedux/TownyCivs-Wiki/wiki/Installation#power_capacity).
 
 ---
 
