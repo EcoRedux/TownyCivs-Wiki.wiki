@@ -149,7 +149,7 @@ conveyor {
 ## ```power_capacity``` 
 - This maps Town Levels(0 for Ruins, 1 for Settlement, up to 8 for Metropolis if using standard Towny config) to how much power a town can generate. Batteries don't count towards it.
 - The limit is per **tick**, and there are 20 ticks in a second. Level 1 with `150.0` can generate up to 3000 per second.
-- **Changing these numbers has no effect right now.** The plugin always uses the default values below.
+- A level that is missing from the list uses its default value below.
 - ```Map<Integer, Double>```
  
 - ```default:``` 
